@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Lab — Interactive Machine Learning Capstone</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>ML Lab Workbench</h1>
+        <p>Academic Scikit-learn Capstone</p>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>1. Dataset Source</h3>
+        <label for="sampleSelect">Built-in Sample Datasets</label>
+        <select id="sampleSelect"></select>
+        <button id="loadSampleBtn" class="btn btn-primary btn-sm" style="width:100%;margin-top:0.55rem;">
+          Load Sample Dataset
+        </button>
+
+        <label for="csvUpload" style="margin-top:0.85rem;">Or Upload Custom CSV</label>
+        <input type="file" id="csvUpload" accept=".csv" />
+        <button id="uploadCsvBtn" class="btn btn-secondary btn-sm" style="width:100%;margin-top:0.45rem;">
+          Upload &amp; Inspect CSV
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>2. Global Preprocessing</h3>
+        <label for="prepNumImpute">Numeric Imputation</label>
+        <select id="prepNumImpute">
+          <option value="median" selected>Median</option>
+          <option value="mean">Mean</option>
+          <option value="most_frequent">Most Frequent</option>
+        </select>
+
+        <label for="prepCatImpute">Categorical Imputation</label>
+        <select id="prepCatImpute">
+          <option value="most_frequent" selected>Most Frequent</option>
+          <option value="constant">Constant ("Missing")</option>
+        </select>
+
+        <label for="prepEncoding">Categorical Encoding</label>
+        <select id="prepEncoding">
+          <option value="onehot" selected>One-Hot Encoding</option>
+          <option value="ordinal">Ordinal Encoding</option>
+        </select>
+
+        <label for="prepScaling">Feature Scaling</label>
+        <select id="prepScaling">
+          <option value="standard" selected>StandardScaler (z-score)</option>
+          <option value="minmax">MinMaxScaler [0, 1]</option>
+          <option value="robust">RobustScaler (IQR)</option>
+          <option value="none">None</option>
+        </select>
+
+        <label for="prepTestSize">Test Split Ratio</label>
+        <input type="number" id="prepTestSize" value="0.2" min="0.1" max="0.45" step="0.05" />
+
+        <label for="prepSeed">Random State</label>
+        <input type="number" id="prepSeed" value="42" min="0" max="9999" />
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="prepStratify" checked />
+          <label for="prepStratify" style="margin:0;">Stratify Classification Split</label>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Leak-Free Guarantee</h3>
+        <p style="font-size:0.78rem;color:#cbd5e1;margin:0;">
+          All splits happen <strong>before</strong> fitting imputers, encoders, or scalers via Scikit-learn <code>Pipeline</code> &amp; <code>ColumnTransformer</code>.
+        </p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0;">Interactive Machine Learning Workbench</h2>
+          <small style="color:var(--muted);">Real Scikit-learn models, cross-validation, diagnostics, and live inference</small>
+        </div>
+        <span id="activeDatasetBadge" class="dataset-badge">No dataset loaded</span>
+      </div>
+
+      <div id="globalAlert" class="alert alert-error hidden"></div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="eda">Dataset &amp; Preprocessing</button>
+        <button class="tab-btn" data-tab="supervised">Supervised Classification</button>
+        <button class="tab-btn" data-tab="regression">Regression</button>
+        <button class="tab-btn" data-tab="logistic">Logistic Regression Lab</button>
+        <button class="tab-btn" data-tab="clustering">Clustering</button>
+        <button class="tab-btn" data-tab="pca">PCA</button>
+        <button class="tab-btn" data-tab="evaluation">Model Comparison</button>
+      </nav>
+
+      <!-- TAB 1: EDA & PREPROCESSING -->
+      <section id="tab-eda" class="tab-panel active">
+        <div id="edaContent" class="card">
+          <h3>Dataset Overview</h3>
+          <p style="color:var(--muted);">Select a built-in dataset or upload a CSV from the sidebar to start.</p>
+        </div>
+
+        <div class="card">
+          <h3>Verify Leak-Free Preprocessing Pipeline</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="prepTask">Task Mode</label>
+              <select id="prepTask">
+                <option value="classification">Classification</option>
+                <option value="regression">Regression</option>
+                <option value="unsupervised">Unsupervised</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="prepTarget">Target Column</label>
+              <select id="prepTarget"></select>
+            </div>
+            <div class="form-field">
+              <button id="previewPrepBtn" class="btn btn-primary">Preview Transformed Matrix</button>
+            </div>
+          </div>
+          <div id="prepPreviewResult" style="margin-top:1rem;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SUPERVISED CLASSIFICATION -->
+      <section id="tab-supervised" class="tab-panel">
+        <div class="card">
+          <h3>Supervised Classification</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="clfTarget">Target Column</label>
+              <select id="clfTarget"></select>
+            </div>
+            <div class="form-field">
+              <label for="clfAlgo">Algorithm</label>
+              <select id="clfAlgo">
+                <option value="random_forest">Random Forest</option>
+                <option value="knn">K-Nearest Neighbors (KNN)</option>
+                <option value="decision_tree">Decision Tree</option>
+                <option value="svm">Support Vector Machine (SVM)</option>
+                <option value="naive_bayes">Gaussian Naive Bayes</option>
+                <option value="gradient_boosting">Gradient Boosting</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="clfCvFolds">CV Folds</label>
+              <input type="number" id="clfCvFolds" value="5" min="2" max="10" />
+            </div>
+          </div>
+
+          <div id="clfParamsArea" class="form-grid" style="margin-top:0.75rem;"></div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="clfFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="trainClfBtn" class="btn btn-primary" style="margin-top:0.9rem;">Train &amp; Evaluate Classifier</button>
+        </div>
+
+        <div id="clfResults"></div>
+      </section>
+
+      <!-- TAB 3: REGRESSION -->
+      <section id="tab-regression" class="tab-panel">
+        <div class="card">
+          <h3>Regression Analysis</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="regTarget">Numeric Target Column</label>
+              <select id="regTarget"></select>
+            </div>
+            <div class="form-field">
+              <label for="regAlgo">Algorithm</label>
+              <select id="regAlgo">
+                <option value="linear">Linear Regression (OLS)</option>
+                <option value="ridge">Ridge Regression (L2)</option>
+                <option value="lasso">Lasso Regression (L1)</option>
+                <option value="polynomial">Polynomial Regression</option>
+                <option value="decision_tree">Decision Tree Regressor</option>
+                <option value="random_forest">Random Forest Regressor</option>
+                <option value="svr">Support Vector Regressor (SVR)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="regCvFolds">CV Folds</label>
+              <input type="number" id="regCvFolds" value="5" min="2" max="10" />
+            </div>
+          </div>
+
+          <div id="regParamsArea" class="form-grid" style="margin-top:0.75rem;"></div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="regFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="trainRegBtn" class="btn btn-primary" style="margin-top:0.9rem;">Train &amp; Evaluate Regressor</button>
+        </div>
+
+        <div id="regResults"></div>
+      </section>
+
+      <!-- TAB 4: LOGISTIC REGRESSION LAB -->
+      <section id="tab-logistic" class="tab-panel">
+        <div class="card">
+          <h3>Logistic Regression Deep-Dive Lab</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="logTarget">Classification Target</label>
+              <select id="logTarget"></select>
+            </div>
+            <div class="form-field">
+              <label for="logC">Inverse Regularization (C)</label>
+              <input type="number" id="logC" value="1.0" min="0.01" max="100" step="0.1" />
+            </div>
+            <div class="form-field">
+              <label for="logPenalty">Penalty</label>
+              <select id="logPenalty">
+                <option value="l2" selected>L2 (Ridge)</option>
+                <option value="l1">L1 (Lasso / Sparse)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="logThreshold">Decision Threshold</label>
+              <input type="number" id="logThreshold" value="0.50" min="0.05" max="0.95" step="0.05" />
+            </div>
+          </div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="logFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="trainLogBtn" class="btn btn-primary" style="margin-top:0.9rem;">Train Logistic Regression</button>
+        </div>
+
+        <div id="logResults"></div>
+      </section>
+
+      <!-- TAB 5: CLUSTERING -->
+      <section id="tab-clustering" class="tab-panel">
+        <div class="card">
+          <h3>Unsupervised Clustering</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="cluAlgo">Clustering Algorithm</label>
+              <select id="cluAlgo">
+                <option value="kmeans">K-Means (+ Elbow &amp; Silhouette)</option>
+                <option value="hierarchical">Hierarchical Agglomerative (+ Dendrogram)</option>
+                <option value="dbscan">DBSCAN (Density-Based)</option>
+              </select>
+            </div>
+            <div id="cluParamsArea" class="form-grid" style="grid-column: span 2;"></div>
+          </div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="cluFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="runCluBtn" class="btn btn-primary" style="margin-top:0.9rem;">Run Clustering</button>
+        </div>
+
+        <div id="cluResults"></div>
+      </section>
+
+      <!-- TAB 6: PCA -->
+      <section id="tab-pca" class="tab-panel">
+        <div class="card">
+          <h3>Principal Component Analysis (PCA)</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="pcaComponents">Number of Components (k)</label>
+              <input type="number" id="pcaComponents" value="2" min="1" max="20" />
+            </div>
+            <div class="form-field">
+              <label for="pcaColorCol">Optional Label Column for 2D Color</label>
+              <select id="pcaColorCol"></select>
+            </div>
+          </div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="pcaFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="runPcaBtn" class="btn btn-primary" style="margin-top:0.9rem;">Run PCA Analysis</button>
+        </div>
+
+        <div id="pcaResults"></div>
+      </section>
+
+      <!-- TAB 7: MODEL COMPARISON -->
+      <section id="tab-evaluation" class="tab-panel">
+        <div class="card">
+          <h3>Multi-Model Benchmark Comparison</h3>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="evalTask">Task</label>
+              <select id="evalTask">
+                <option value="classification">Classification Suite</option>
+                <option value="regression">Regression Suite</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="evalTarget">Target Column</label>
+              <select id="evalTarget"></select>
+            </div>
+            <div class="form-field">
+              <label for="evalCvFolds">CV Folds</label>
+              <input type="number" id="evalCvFolds" value="5" min="2" max="10" />
+            </div>
+          </div>
+
+          <div style="margin-top:0.85rem;">
+            <label style="font-size:0.8rem;font-weight:600;color:var(--muted);">Feature Columns</label>
+            <div id="evalFeatures" class="feature-pills"></div>
+          </div>
+
+          <button id="runEvalBtn" class="btn btn-primary" style="margin-top:0.9rem;">Run Full Benchmark</button>
+        </div>
+
+        <div id="evalResults"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
